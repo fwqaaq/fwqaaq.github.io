@@ -43,7 +43,7 @@ function Head({ config, title, description, keywords, url }: { config: BuildConf
   return <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#F3F7F6" />
+    <meta name="theme-color" content="#070a09" />
     <meta name="description" content={description} />
     <meta name="keywords" content={keywords} />
     <meta name="author" content={author} />
@@ -62,6 +62,9 @@ function Head({ config, title, description, keywords, url }: { config: BuildConf
     <link rel="stylesheet" href={`/public/css/base.${version}.css`} />
     <link rel="stylesheet" href={`/public/css/index.${version}.css`} />
     <link rel="stylesheet" href={`/public/css/markdown.${version}.css`} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,600;0,800;1,400&display=swap" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" />
     <SiteConfigScript site={site} />
     <script src={`/public/JavaScript/index.${version}.js`}></script>
@@ -86,25 +89,26 @@ function Header({ site }: { site: SiteConfig }) {
 
   return <header class="blog-header">
     <i id="switch-icon" class="fa-solid fa-bars" />
-    <a href={profile.homepage} target="_blank">
+    <a class="header-brand" href="/" aria-label="返回首页">
       <img src={profile.avatar} loading="lazy" alt={profile.name} srcset="" />
+      <span class="header-prompt">{profile.name ?? 'fwqaaq'}@blog<span class="header-prompt-path">:~$</span></span>
     </a>
     <div class="wrap-background">
       <nav class="header-nav">
         <a class="decoration-line" href="/">
-          <i class="fa-solid fa-house-chimney fa-xs" /> <span class="disappear">首页</span>
+          <i class="fa-solid fa-house-chimney fa-xs" /> <span class="disappear">~/首页</span>
         </a>
         <a class="decoration-line" href="/./about/index.html">
-          <i class="fa-solid fa-address-card fa-xs" /> <span class="disappear">关于</span>
+          <i class="fa-solid fa-address-card fa-xs" /> <span class="disappear">~/关于</span>
         </a>
         <a class="decoration-line" href="/./archive/index.html">
-          <i class="fa-solid fa-box-archive fa-xs" /> <span class="disappear">归档</span>
+          <i class="fa-solid fa-box-archive fa-xs" /> <span class="disappear">~/归档</span>
         </a>
         <a class="decoration-line" href="/./tags/index.html">
-          <i class="fa-solid fa-tag fa-xs" /> <span class="disappear">标签</span>
+          <i class="fa-solid fa-tag fa-xs" /> <span class="disappear">~/标签</span>
         </a>
         <a class="decoration-line" onclick="sponsor(199)">
-          <i class="fa-solid fa-circle-dollar-to-slot fa-xs" /> <span class="disappear">赞助</span>
+          <i class="fa-solid fa-circle-dollar-to-slot fa-xs" /> <span class="disappear">$赞助</span>
         </a>
         <div class="language-switcher notranslate">
           <button
@@ -171,6 +175,11 @@ function Footer({ site }: { site: SiteConfig }) {
   const footer = site.footer ?? {}
 
   return <footer class="blog-footer">
+    <div class="statusline" aria-hidden="true">
+      <span class="statusline-mode">-- INSERT --</span>
+      <span class="statusline-file">~/blog/index.md</span>
+      <span class="statusline-right">utf-8 · markdown · <span class="statusline-pos">Ln 1, Col 1</span></span>
+    </div>
     <div class="footer-container">
       <p class="text-center">
         <a class="decoration-line" href={footer.licenseUrl}>{footer.licenseText}</a>{' '}
@@ -202,6 +211,7 @@ export function renderPage(config: BuildConfig, page: PageMeta, children: unknow
     <html lang="zh-CN">
       <Head config={config} {...meta} />
       <body>
+        <div class="reading-progress" aria-hidden="true"><i /></div>
         <Header site={config.site} />
         {children}
         <Ads ads={config.site.ads} />

@@ -34,6 +34,60 @@ export function totalHomePages(posts: Post[]): number {
 
 // --- home / 404 ---
 
+function HeroTerminal({ config, data }: { config: BuildConfig; data: BlogData }) {
+  const profile = config.site.profile ?? {}
+  const quote = profile.quote ?? {}
+  const years = data.posts.map((post) => new Date(post.meta.date).getFullYear())
+  const yearRange = years.length > 0
+    ? `${Math.min(...years)} — ${Math.max(...years)}`
+    : ''
+
+  return <section class="hero-term" aria-label={`${profile.name ?? config.author} 的介绍`}>
+    <div class="term-bar" aria-hidden="true">
+      <span class="term-dots"><i /><i /><i /></span>
+      <span class="term-title">{config.author}@blog: ~</span>
+      <span class="term-shell">zsh</span>
+    </div>
+    <div class="term-body">
+      <p class="term-line">
+        <span class="prompt">{config.author}@blog:~$</span>{' '}
+        <span class="type-target" data-type="whoami">whoami</span>
+      </p>
+      <div class="hero-id" data-hero-reveal>
+        <img class="hero-avatar" src={profile.avatar} alt={profile.name} />
+        <div class="hero-id-text">
+          <h1 class="hero-name">{profile.name ?? config.author}</h1>
+          <p class="hero-tagline">{profile.tagline}</p>
+          <div class="hero-chips">
+            {(profile.chips ?? []).map(({ icon, label }) =>
+              <span class="hero-chip"><Icon icon={icon} /> {label}</span>)}
+          </div>
+        </div>
+      </div>
+      <p class="term-line">
+        <span class="prompt">{config.author}@blog:~$</span>{' '}
+        <span class="type-target" data-type="cat ./quote.txt">cat ./quote.txt</span>
+      </p>
+      <blockquote class="hero-quote" data-hero-reveal>
+        “{quote.text}” <cite>— {quote.cite}</cite>
+      </blockquote>
+      <p class="term-line">
+        <span class="prompt">{config.author}@blog:~$</span>{' '}
+        <span class="type-target" data-type="ls ./posts | wc -l">ls ./posts | wc -l</span>
+      </p>
+      <p class="hero-stats" data-hero-reveal>
+        <span><strong>{data.posts.length}</strong> posts</span>
+        <span><strong>{Object.keys(data.tags).length}</strong> tags</span>
+        <span>{yearRange}</span>
+      </p>
+      <p class="term-line term-cursor-line" aria-hidden="true">
+        <span class="prompt">{config.author}@blog:~$</span>{' '}
+        <span class="cursor-block" />
+      </p>
+    </div>
+  </section>
+}
+
 export function homePage(config: BuildConfig, data: BlogData, pageNumber = 1): string {
   const groups = pagedPosts(data.posts)
   const totalPage = groups.length
@@ -41,7 +95,12 @@ export function homePage(config: BuildConfig, data: BlogData, pageNumber = 1): s
   const posts = groups[index] ?? []
 
   return renderPage(config, {}, <main class="blog-main">
-    <article>
+    {index === 0 ? <HeroTerminal config={config} data={data} /> : null}
+    <h2 class="ls-head">
+      <span class="prompt-sign">$</span> ls -la ./posts
+      <span class="ls-total">total {data.posts.length}</span>
+    </h2>
+    <article class="post-list">
       {posts.map(({ meta }) =>
         <HomePostBox
           author={config.author}
@@ -76,6 +135,7 @@ export function aboutPage(config: BuildConfig): string {
 
   return renderPage(config, {}, <main class="about-main">
     <div class="about-container">
+      <p class="article-path" aria-hidden="true">~/about.md</p>
       <section class="about-profile">
         <img class="about-avatar" src={profile.avatar} alt={profile.name} />
         <div class="about-profile-info">
@@ -181,6 +241,7 @@ export function archivePage(config: BuildConfig, data: BlogData): string {
     title: `${config.author} ~ archive`,
     url: `${config.website}archive/`,
   }, <Article
+    path="~/archive/"
     title="archive"
     postMeta=""
     content={renderJsx(<ArchiveTimeline years={createArchiveYears(meta)} />)}
@@ -201,6 +262,7 @@ export function tagsIndexPage(config: BuildConfig, data: BlogData): string {
     title: `${config.author} ~ tags`,
     url: `${config.website}tags/`,
   }, <Article
+    path="~/tags/"
     title="tags"
     postMeta=""
     content={renderJsx(<TagLinks tags={keys} basePath="tags" counts={counts} />)}
@@ -222,6 +284,7 @@ export function tagPage(config: BuildConfig, data: BlogData, tag: string): strin
     title: `${config.author} ~ ${tag}`,
     url: `${config.website}tags/${encodeURIComponent(tag)}/`,
   }, <Article
+    path={`~/tags/${tag}/`}
     title={tag}
     postMeta=""
     content={renderJsx(<TagPostList posts={posts} />)}
@@ -253,6 +316,7 @@ function postMetaHtml(config: BuildConfig, meta: MetaData): string {
 
 export function postPage(config: BuildConfig, post: Post): string {
   return renderPage(config, postPageMeta(config, post), <Article
+    path={`~/posts/${post.slug}.md`}
     title={post.meta.title}
     postMeta={postMetaHtml(config, post.meta)}
     content={post.contentHtml}

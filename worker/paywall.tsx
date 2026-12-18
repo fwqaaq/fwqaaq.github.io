@@ -30,23 +30,34 @@ export interface PaywallData {
 const renderJsx = (node: unknown): string => String(node)
 
 const paywallCss = `
-  :root { color-scheme: light dark; }
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  :root { color-scheme: dark; }
+  body { font-family: "JetBrains Mono", ui-monospace, Menlo, Consolas,
+           "PingFang SC", "Microsoft YaHei", monospace;
          display: flex; min-height: 100vh; margin: 0; align-items: center;
-         justify-content: center; background: #f5f5f7; color: #1d1d1f; }
-  @media (prefers-color-scheme: dark) { body { background: #1c1c1e; color: #f5f5f7; } }
-  .card { max-width: 420px; width: calc(100% - 48px); padding: 32px;
-          border-radius: 16px; background: #fff; box-shadow: 0 4px 24px rgba(0,0,0,.08); }
-  @media (prefers-color-scheme: dark) { .card { background: #2c2c2e; } }
-  h1 { font-size: 20px; margin: 0 0 8px; }
-  p  { font-size: 14px; line-height: 1.6; opacity: .8; margin: 8px 0; }
-  .price { font-size: 28px; font-weight: 700; margin: 16px 0; }
-  button { width: 100%; padding: 12px; margin-top: 8px; border: 0; border-radius: 10px;
-           font-size: 15px; cursor: pointer; }
-  #pay { background: #0071e3; color: #fff; }
-  #restore { background: transparent; color: #0071e3; }
-  #status { font-size: 13px; min-height: 20px; margin-top: 12px; white-space: pre-wrap; }
-  .err { color: #d70015; }
+         justify-content: center; padding: 24px; box-sizing: border-box;
+         background:
+           radial-gradient(40rem 22rem at 85% -10%, rgba(74,222,128,.08), transparent 60%),
+           #070a09;
+         color: #d9e4da; }
+  .card { max-width: 440px; width: 100%; padding: 28px;
+          border: 1px dashed #fbbf24; border-radius: 10px; background: #0c110e;
+          box-shadow: 0 24px 54px rgba(0,0,0,.55); box-sizing: border-box; }
+  .cmd { color: #4ade80; font-size: 13px; margin: 0 0 14px; overflow-wrap: anywhere; }
+  h1 { font-size: 20px; line-height: 1.4; margin: 0 0 10px; overflow-wrap: anywhere; }
+  h1::before { content: "# "; color: #4ade80; }
+  p  { font-size: 14px; line-height: 1.7; color: #9db3a2; margin: 8px 0; }
+  .price { font-size: 30px; font-weight: 800; color: #fbbf24; margin: 18px 0; }
+  button { width: 100%; min-height: 48px; padding: 12px; margin-top: 10px;
+           border-radius: 6px; font: inherit; font-size: 15px; font-weight: 700;
+           cursor: pointer; }
+  #pay { background: rgba(74,222,128,.14); color: #4ade80;
+         border: 1px solid #22c55e; }
+  #pay:hover { background: #4ade80; color: #06110a; }
+  #restore { background: transparent; color: #9db3a2; border: 1px solid #2e4234; }
+  #restore:hover { color: #d9e4da; border-color: #4ade80; }
+  #status { font-size: 13px; line-height: 1.6; min-height: 20px; margin-top: 14px;
+            white-space: pre-wrap; overflow-wrap: anywhere; color: #67e8f9; }
+  .err { color: #f87171 !important; }
 `
 
 // Inline client script — plain browser JS, kept as a string on purpose (JSX
@@ -214,13 +225,14 @@ export function paywallHtml(data: PaywallData): string {
       </head>
       <body>
         <div class="card">
-          <h1>🔒 {data.title}</h1>
+          <p class="cmd">$ sudo unlock ./{data.slug}.md</p>
+          <h1>{data.title}</h1>
           <p>这是一篇付费文章。使用浏览器插件钱包（MetaMask、Rabby、OKX 等）以 USDC 支付即可阅读全文。付款记录永久有效。</p>
           <div class="price">
             {data.priceLabel} <span style="font-size:14px;font-weight:400">USDC</span>
           </div>
-          <button id="pay">连接钱包并付款</button>
-          <button id="restore">已购买过？用钱包恢复访问</button>
+          <button id="pay">[ 连接钱包并付款 ]</button>
+          <button id="restore">[ 已购买过？用钱包恢复访问 ]</button>
           <div id="status"></div>
         </div>
         <script dangerouslySetInnerHTML={{ __html: paywallScript(json) }} />

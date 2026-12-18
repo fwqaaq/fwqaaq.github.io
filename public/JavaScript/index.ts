@@ -1,4 +1,7 @@
 ///<reference lib="dom" />
+import { gsap } from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { TextPlugin } from 'gsap/TextPlugin'
 
 declare global {
   var googleTranslateElementInit: () => void
@@ -8,104 +11,22 @@ declare global {
 }
 
 
-let isDark = globalThis.matchMedia('(prefers-color-scheme: dark)').matches
+// Terminal theme is dark by default; only an explicit saved choice
+// switches to the light paper terminal. Applied before <body> paints.
+let isDark = globalThis.localStorage.getItem('darkMode') !== 'light'
+if (!isDark) document.documentElement.dataset.theme = 'light'
+
+const prefersReducedMotion =
+  globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches
+if (!prefersReducedMotion) {
+  document.documentElement.classList.add('gsap-on')
+}
 
 // check if the browser supports view transition
 const isViewTransition = Boolean(document.startViewTransition) &&
   !globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 const metaTheme = document.head.querySelector<HTMLMetaElement>("meta[name='theme-color']")
-
-const themeTokens = {
-  light: [
-    ['--color-accent', '#007A78'],
-    ['--color-accent-hover', '#005F5D'],
-    ['--color-accent-soft', 'rgba(0,122,120,0.12)'],
-    ['--color-accent-softer', 'rgba(0,122,120,0.07)'],
-    ['--color-accent-strong', 'rgba(0,122,120,0.2)'],
-    ['--color-text-primary', '#111817'],
-    ['--color-text-secondary', 'rgba(60,60,67,0.68)'],
-    ['--color-text-tertiary', 'rgba(60,60,67,0.36)'],
-    ['--color-surface-page', '#F3F7F6'],
-    ['--color-surface', '#FFFFFF'],
-    ['--color-surface-subtle', '#F9FCFB'],
-    ['--color-surface-elevated', 'rgba(255,255,255,0.86)'],
-    ['--color-surface-code', '#172224'],
-    ['--color-surface-header', 'rgba(250,253,252,0.76)'],
-    ['--color-surface-chip', 'rgba(0,122,120,0.1)'],
-    ['--theme-color', '#111817'],
-    ['--color-label', '#000000'],
-    ['--color-tint', '#007A78'],
-    ['--color-tint-hover', '#005F5D'],
-    ['--color-tint-soft', 'rgba(0,122,120,0.12)'],
-    ['--color-tint-softer', 'rgba(0,122,120,0.07)'],
-    ['--color-tint-strong', 'rgba(0,122,120,0.2)'],
-    ['--color-focus-ring', 'rgba(0,122,120,0.28)'],
-    ['--color-a-link', '#007A78'],
-    ['--color-a-link-hover', '#005F5D'],
-    ['--bg-color', '#F3F7F6'],
-    ['--bg-primary', '#FFFFFF'],
-    ['--bg-secondary', '#F3F7F6'],
-    ['--bg-tertiary', '#F9FCFB'],
-    ['--bg-elevated', 'rgba(255,255,255,0.86)'],
-    ['--code-bg', '#172224'],
-    ['--header-bg', 'rgba(250,253,252,0.76)'],
-    ['--color-separator', 'rgba(60,67,67,0.24)'],
-    ['--color-secondary-label', 'rgba(60,60,67,0.6)'],
-    ['--color-tertiary-label', 'rgba(60,60,67,0.3)'],
-    ['--chip-bg', 'rgba(0,122,120,0.1)'],
-    ['--color-note', '#007A78'],
-    ['--color-tip', '#34C759'],
-    ['--color-warning', '#FF9500'],
-    ['--color-severe', '#FF6B35'],
-    ['--color-caution', '#FF3B30'],
-    ['--color-important', '#AF52DE'],
-  ],
-  dark: [
-    ['--color-accent', '#64D2CA'],
-    ['--color-accent-hover', '#9BECE6'],
-    ['--color-accent-soft', 'rgba(100,210,202,0.16)'],
-    ['--color-accent-softer', 'rgba(100,210,202,0.08)'],
-    ['--color-accent-strong', 'rgba(100,210,202,0.24)'],
-    ['--color-text-primary', '#F5FBFA'],
-    ['--color-text-secondary', 'rgba(235,235,245,0.64)'],
-    ['--color-text-tertiary', 'rgba(235,235,245,0.34)'],
-    ['--color-surface-page', '#0B1213'],
-    ['--color-surface', '#172224'],
-    ['--color-surface-subtle', '#1D2B2D'],
-    ['--color-surface-elevated', 'rgba(23,34,36,0.88)'],
-    ['--color-surface-code', '#0F1A1C'],
-    ['--color-surface-header', 'rgba(17,26,28,0.76)'],
-    ['--color-surface-chip', 'rgba(100,210,202,0.14)'],
-    ['--theme-color', '#F5FBFA'],
-    ['--color-label', '#FFFFFF'],
-    ['--color-tint', '#64D2CA'],
-    ['--color-tint-hover', '#9BECE6'],
-    ['--color-tint-soft', 'rgba(100,210,202,0.16)'],
-    ['--color-tint-softer', 'rgba(100,210,202,0.08)'],
-    ['--color-tint-strong', 'rgba(100,210,202,0.24)'],
-    ['--color-focus-ring', 'rgba(100,210,202,0.32)'],
-    ['--color-a-link', '#64D2CA'],
-    ['--color-a-link-hover', '#9BECE6'],
-    ['--bg-color', '#0B1213'],
-    ['--bg-primary', '#172224'],
-    ['--bg-secondary', '#0B1213'],
-    ['--bg-tertiary', '#1D2B2D'],
-    ['--bg-elevated', 'rgba(23,34,36,0.88)'],
-    ['--code-bg', '#0F1A1C'],
-    ['--header-bg', 'rgba(17,26,28,0.76)'],
-    ['--color-separator', 'rgba(84,96,98,0.65)'],
-    ['--color-secondary-label', 'rgba(235,235,245,0.6)'],
-    ['--color-tertiary-label', 'rgba(235,235,245,0.3)'],
-    ['--chip-bg', 'rgba(100,210,202,0.14)'],
-    ['--color-note', '#64D2CA'],
-    ['--color-tip', '#30D158'],
-    ['--color-warning', '#FF9F0A'],
-    ['--color-severe', '#FF6B35'],
-    ['--color-caution', '#FF453A'],
-    ['--color-important', '#BF5AF2'],
-  ],
-}
 
 const blogConfig = globalThis.__BLOG_CONFIG__ ?? {}
 
@@ -141,13 +62,16 @@ globalThis.googleTranslateElementInit = () => {
  * @param {Element} e
  */
 function toggleColor(isDarkTheme: boolean, e: Element) {
+  isDark = isDarkTheme
   e.classList.toggle('fa-sun', !isDarkTheme)
   e.classList.toggle('fa-moon', isDarkTheme)
   globalThis.localStorage.setItem('darkMode', isDarkTheme ? 'dark' : 'light')
-  themeTokens[isDarkTheme ? 'dark' : 'light'].forEach(([v, c]) =>
-    document.documentElement.style.setProperty(v, c)
-  )
-  if (metaTheme) metaTheme.content = isDarkTheme ? '#0B1213' : '#F3F7F6'
+  if (isDarkTheme) {
+    delete document.documentElement.dataset.theme
+  } else {
+    document.documentElement.dataset.theme = 'light'
+  }
+  if (metaTheme) metaTheme.content = isDarkTheme ? '#070a09' : '#f3f0e4'
 }
 
 function getGoogleCombo(): HTMLSelectElement | null {
@@ -293,8 +217,10 @@ function initTranslationControls() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  const localDarkMode = globalThis.localStorage.getItem('darkMode')
-  isDark = localDarkMode === null ? isDark : localDarkMode === 'dark'
+  initCodeBlocks()
+  initAnimations(true)
+  initScrollChrome()
+  isDark = globalThis.localStorage.getItem('darkMode') !== 'light'
 
   const model = document.querySelector<HTMLAnchorElement>('a.model')
   const darkIcon = model?.querySelector<HTMLElement>('i')
@@ -305,9 +231,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   model.addEventListener('click', (e: MouseEvent) => {
     e.preventDefault()
-    const darkMode = globalThis.localStorage.getItem('darkMode') === 'dark'
-      ? 'light'
-      : 'dark'
+    const darkMode = isDark ? 'light' : 'dark'
 
     if (!isViewTransition) {
       return toggleColor(darkMode === 'dark', darkIcon)
@@ -401,8 +325,7 @@ function loadGiscus() {
     inputPosition: 'bottom',
     lang: 'zh-CN',
     ...giscusConfig,
-    theme: globalThis.localStorage.getItem('darkMode') ??
-      giscusConfig.theme ?? 'preferred_color_scheme',
+    theme: isDark ? 'dark' : 'light',
   }
   delete dataset.enabled
   script.src = 'https://giscus.app/client.js'
@@ -441,6 +364,10 @@ const renderPage = async (e?: Event): Promise<void> => {
   if (!newMain) return
   const main = document.body.querySelector('main')
   if (main) main.replaceWith(newMain)
+  globalThis.scrollTo({ top: 0 })
+  initCodeBlocks()
+  initAnimations(false)
+  updateScrollChrome()
 
   if (path.includes('posts')) {
     loadGiscus()
@@ -461,6 +388,164 @@ const useRoute = async (e: MouseEvent): Promise<void> => {
   document.body.classList.add('loading')
   await renderPage()
   document.body.classList.remove('loading')
+}
+
+// --- Terminal motion (GSAP) ---
+
+gsap.registerPlugin(ScrollTrigger, TextPlugin)
+
+function initAnimations(withTyping: boolean) {
+  if (prefersReducedMotion) return
+
+  // SPA navigation replaces <main>; drop triggers bound to removed nodes.
+  ScrollTrigger.getAll().forEach((trigger) => trigger.kill())
+
+  const hero = document.querySelector<HTMLElement>('.hero-term')
+  if (hero) {
+    const reveals = hero.querySelectorAll<HTMLElement>('[data-hero-reveal]')
+    if (withTyping) {
+      const timeline = gsap.timeline({ defaults: { ease: 'power3.out' } })
+      timeline.from(hero, { opacity: 0, y: 22, duration: 0.55 })
+      hero.querySelectorAll<HTMLElement>('.term-body > *').forEach((line) => {
+        const target = line.querySelector<HTMLElement>('.type-target')
+        if (target) {
+          const text = target.dataset.type ?? target.textContent ?? ''
+          timeline.call(() => {
+            target.textContent = ''
+            target.classList.add('is-typing')
+          })
+          timeline.to(target, {
+            duration: Math.max(0.28, text.length * 0.042),
+            text,
+            ease: 'none',
+            onComplete: () => target.classList.add('is-typed'),
+          })
+          timeline.to({}, { duration: 0.12 })
+        } else if (line.hasAttribute('data-hero-reveal')) {
+          timeline.fromTo(
+            line,
+            { opacity: 0, y: 14 },
+            { opacity: 1, y: 0, duration: 0.45 },
+          )
+        } else if (line.classList.contains('term-cursor-line')) {
+          timeline.from(line, { opacity: 0, duration: 0.3 })
+        }
+      })
+      // Safety: if rAF is paused (background tab, headless capture),
+      // never leave the hero blank — jump to the settled state.
+      setTimeout(() => {
+        if (timeline.progress() < 1) timeline.progress(1)
+      }, 4200)
+    } else {
+      hero.querySelectorAll<HTMLElement>('.type-target').forEach((target) => {
+        target.classList.add('is-typed')
+      })
+      gsap.set(reveals, { opacity: 1, y: 0 })
+      gsap.from(hero, { opacity: 0, y: 16, duration: 0.45, ease: 'power3.out' })
+    }
+  }
+
+  const article = document.querySelector<HTMLElement>('main .blog-article')
+  if (article) {
+    gsap.from(article, { opacity: 0, y: 18, duration: 0.55, ease: 'power3.out' })
+  }
+
+  const revealTargets = gsap.utils.toArray<HTMLElement>(
+    'main [data-reveal], main .about-profile, main .about-quote, main .about-section',
+  )
+  if (revealTargets.length > 0) {
+    gsap.set(revealTargets, { opacity: 0, y: 18 })
+    ScrollTrigger.batch(revealTargets, {
+      start: 'top 94%',
+      once: true,
+      onEnter: (batch) =>
+        gsap.to(batch, {
+          opacity: 1,
+          y: 0,
+          duration: 0.55,
+          stagger: 0.07,
+          ease: 'power3.out',
+          overwrite: true,
+          clearProps: 'transform',
+        }),
+    })
+    ScrollTrigger.refresh()
+    setTimeout(() => {
+      revealTargets.forEach((el) => {
+        if (
+          Number(getComputedStyle(el).opacity) < 1 &&
+          el.getBoundingClientRect().top < innerHeight
+        ) {
+          gsap.set(el, { opacity: 1, y: 0, overwrite: true })
+        }
+      })
+    }, 2800)
+  }
+}
+
+// --- Code windows with copy button ---
+
+function initCodeBlocks() {
+  document
+    .querySelectorAll<HTMLElement>('.article-body pre:not(.is-wrapped)')
+    .forEach((pre) => {
+      pre.classList.add('is-wrapped')
+      const code = pre.querySelector('code')
+      const lang = [...(code?.classList ?? [])]
+        .find((name) => name.startsWith('language-'))
+        ?.slice('language-'.length)
+
+      const wrap = document.createElement('div')
+      wrap.className = 'code-wrap'
+      const head = document.createElement('div')
+      head.className = 'code-head'
+      head.innerHTML =
+        '<span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>' +
+        `<span class="code-lang">${lang ?? 'code'}</span>`
+
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.className = 'copy-btn'
+      button.textContent = '[ copy ]'
+      button.setAttribute('aria-label', '复制代码')
+      button.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(code?.textContent ?? '')
+          button.textContent = '[ copied ]'
+          button.classList.add('is-copied')
+          setTimeout(() => {
+            button.textContent = '[ copy ]'
+            button.classList.remove('is-copied')
+          }, 1600)
+        } catch {
+          button.textContent = '[ failed ]'
+          setTimeout(() => (button.textContent = '[ copy ]'), 1600)
+        }
+      })
+      head.appendChild(button)
+
+      pre.replaceWith(wrap)
+      wrap.append(head, pre)
+    })
+}
+
+// --- Reading progress + vim statusline position ---
+
+function updateScrollChrome() {
+  const bar = document.querySelector<HTMLElement>('.reading-progress i')
+  const pos = document.querySelector<HTMLElement>('.statusline-pos')
+  const max = document.documentElement.scrollHeight - innerHeight
+  const ratio = max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0
+  if (bar) bar.style.width = `${ratio * 100}%`
+  if (pos) {
+    const line = Math.floor(scrollY / 28) + 1
+    pos.textContent = `Ln ${line}, Col 1 · ${Math.round(ratio * 100)}%`
+  }
+}
+
+function initScrollChrome() {
+  updateScrollChrome()
+  document.addEventListener('scroll', updateScrollChrome, { passive: true })
 }
 
 export {}

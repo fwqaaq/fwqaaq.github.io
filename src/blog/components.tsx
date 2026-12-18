@@ -54,21 +54,24 @@ export function createGiscus(giscus: any = {}): string {
 }
 
 export function PostMeta({ author, date, updateAt }) {
-  return <div class="post-meta post-meta-flex-around">
-    <div class="post-author" href="/./about/"><i class="fa-solid fa-user" /> {author}</div>{' '}
-    <div class="post-time"><i class="fa-solid fa-clock" /> {date}</div>{' '}
-    <div class="post-update-time"><i class="fa-solid fa-clock-rotate-left" /> {updateAt}</div>
+  return <div class="post-meta">
+    <span class="meta-item"><span class="meta-key">author</span> {author}</span>
+    <span class="meta-item"><span class="meta-key">date</span> <time>{date}</time></span>
+    <span class="meta-item"><span class="meta-key">updated</span> <time>{updateAt}</time></span>
   </div>
 }
 
-export function Article({ title, postMeta, content = '', giscus = '' }) {
+export function Article({ title, postMeta, content = '', giscus = '', path = '' }) {
   return <>
     <main class="blog-main">
       <article class="blog-article">
-        <h1>{title}</h1>
+        {path ? <p class="article-path" aria-hidden="true">{path}</p> : null}
+        <h1 class="article-title">{title}</h1>
         <Raw html={postMeta} />
         <hr />
-        <Raw html={content} />
+        <div class="article-body">
+          <Raw html={content} />
+        </div>
       </article>
     </main>
     <Raw html={giscus} />
@@ -78,13 +81,19 @@ export function Article({ title, postMeta, content = '', giscus = '' }) {
 export function Teaser({ title, postMeta, summary, slug, price = '' }) {
   return <main class="blog-main">
     <article class="blog-article">
-      <h1>{title}</h1>
+      <p class="article-path" aria-hidden="true">~/posts/{slug}.md</p>
+      <h1 class="article-title">{title}</h1>
       <Raw html={postMeta} />
       <hr />
-      <p>{summary}</p>
-      <div class="paywall-teaser">
-        <p>🔒 这是一篇付费文章，解锁后可阅读全文。</p>
-        <a class="paywall-unlock" href={`/premium/${slug}`}>解锁全文{price}</a>
+      <div class="article-body">
+        <p>{summary}</p>
+        <div class="paywall-teaser">
+          <p class="paywall-line">
+            <span class="prompt-sign">$</span> sudo unlock ./{slug}.md
+          </p>
+          <p>这是一篇付费文章，解锁后可阅读全文。付款记录永久有效。</p>
+          <a class="paywall-unlock" href={`/premium/${slug}`}>[ 解锁全文{price} ]</a>
+        </div>
       </div>
     </article>
   </main>
@@ -93,32 +102,46 @@ export function Teaser({ title, postMeta, summary, slug, price = '' }) {
 export function TagLinks({ tags = [], basePath = 'tags', counts = null }) {
   return <>
     {tags.map((tag) => <a class="tag" href={`/./${basePath}/${tag}/`}>
-      <i class="fa-solid fa-tag" /> {tag}
+      #{tag}
       {counts ? <span class="tag-count">{counts[tag]}</span> : ''}
     </a>)}
   </>
 }
 
 export function HomePostBox({ author, place, time, tags = [], title, summary }) {
-  return <section class="box">
-    <h3><a class="decoration-line" href={place}>{title}</a></h3>
-    <div class="post-meta">
-      <a class="post-author" href="/./about/"><i class="fa-solid fa-user" /> {author} </a>发布于
-      <div class="post-time"><i class="fa-solid fa-clock" /> {time}</div>
-    </div>
-    <p>{summary}</p>
-    <div>
-      <TagLinks tags={tags} />
-    </div>
+  return <section class="box post-row" data-reveal>
+    <a class="post-row-main" href={place}>
+      <span class="post-perm" aria-hidden="true">-rw-r--r--</span>
+      <span class="post-owner" aria-hidden="true">{author}</span>
+      <span class="post-date">{time}</span>
+      <span class="post-title-wrap">
+        <h3>{title}</h3>
+        {summary ? <p>{summary}</p> : null}
+      </span>
+      <span class="post-arrow" aria-hidden="true">-&gt;</span>
+    </a>
+    {tags.length > 0
+      ? <div class="post-tags">
+          <TagLinks tags={tags} />
+        </div>
+      : null}
   </section>
 }
 
 export function Pagination({ before, page, after }) {
-  return <section class="pages box">
-    <a class="router" href={before}>ᐊ</a>
-    <span>{page}</span>
-    <a class="router" href={after}>ᐅ</a>
-  </section>
+  const [current, total] = page.split('/').map((part) => Number(part.trim()))
+  const prevDisabled = !(current > 1)
+  const nextDisabled = !(current < total)
+
+  return <nav class="pages" aria-label="分页" data-reveal>
+    {prevDisabled
+      ? <span class="router is-disabled" aria-disabled="true">&lt; prev</span>
+      : <a class="router" href={before}>&lt; prev</a>}
+    <span class="pages-info">page {page}</span>
+    {nextDisabled
+      ? <span class="router is-disabled" aria-disabled="true">next &gt;</span>
+      : <a class="router" href={after}>next &gt;</a>}
+  </nav>
 }
 
 export function ArchiveTimeline({ years }) {
@@ -127,7 +150,7 @@ export function ArchiveTimeline({ years }) {
       <details class="archive-year" open={index === 0}>
         <summary class="archive-year-head" aria-label={`${year}年归档`}>
           <span class="archive-year-node" aria-hidden="true" />
-          <h2 class="archive-year-title">{year}</h2>
+          <h2 class="archive-year-title">{year}/</h2>
           <span class="archive-year-count">{monthCount} 个月 / {postCount} 篇</span>
           <i class="archive-year-chevron fa-solid fa-chevron-right" aria-hidden="true" />
         </summary>
@@ -169,7 +192,10 @@ export function TagPostList({ posts }) {
 
 export function NotFound() {
   return <section class="not-found">
-    <h1>404 - 页面未找到</h1>
+    <p class="not-found-cmd"><span class="prompt-sign">$</span> cat ./404</p>
+    <h1>404</h1>
+    <p class="not-found-msg">cat: ./404: No such file or directory</p>
     <p>抱歉，您请求的页面不存在或已被移除。</p>
+    <a class="not-found-home" href="/">[ cd ~/ &nbsp;返回首页 ]</a>
   </section>
 }
