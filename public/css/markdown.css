@@ -65,6 +65,9 @@ code {
   font-family: var(--font-mono);
   font-size: 0.88em;
   overflow-wrap: anywhere;
+  /* Wrapped inline code keeps its box on every line fragment. */
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 
 pre code {
@@ -308,3 +311,21 @@ p > img:only-child {
 .remark-toc p { margin-block: 0.35rem; }
 .remark-toc a { color: var(--text-2); }
 .remark-toc a:hover { color: var(--green-bright); }
+
+@media (max-width: 560px) {
+  pre { padding: 1rem; font-size: 0.85rem; }
+  .copy-btn { min-height: 36px; padding: 4px 12px; }
+  blockquote { padding: 0.7rem 0.9rem; }
+  table { font-size: 0.88rem; }
+  table th, table td { padding: 0.45rem 0.6rem; }
+  .remark-toc-details { padding: 0.4rem 1rem; }
+  .remark-toc-summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .remark-toc a {
+    display: inline-block;
+    padding-block: 4px;
+  }
+}

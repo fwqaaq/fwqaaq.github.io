@@ -7,6 +7,7 @@
 /* ---------- Header (tmux status bar) ---------- */
 
 header.blog-header {
+  box-sizing: border-box;
   display: flex;
   position: fixed;
   z-index: 100;
@@ -81,8 +82,13 @@ header.blog-header .header-nav {
 }
 
 @media (max-width: 56rem) {
-  .disappear { display: none; }
   .header-prompt { display: none; }
+}
+
+/* Icon-only nav only where labels genuinely don't fit (481–672px);
+   the ≤480px dropdown menu always shows labels (see below). */
+@media (min-width: 481px) and (max-width: 42rem) {
+  .disappear { display: none; }
 }
 
 @media (min-width: 481px) {
@@ -91,28 +97,42 @@ header.blog-header .header-nav {
 
 @media (max-width: 480px) {
   #switch-icon {
+    appearance: none;
+    background: transparent;
+    border: 0;
+    border-inline-end: 1px solid var(--line);
     padding: 0 16px;
     font-size: 17px;
     color: var(--green);
-    min-width: 44px;
+    min-width: 52px;
     min-height: 44px;
     display: flex;
     align-items: center;
+    justify-content: center;
     cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
   }
 
-  .header-brand { padding-inline-end: 16px; }
+  #switch-icon:active { background: var(--green-soft); }
+
+  /* Brand text returns on phones: hamburger + avatar alone left the
+     tmux bar mostly empty. */
+  .header-brand { padding-inline: 12px 16px; margin-inline-end: auto; }
+  .header-prompt { display: inline; font-size: 13px; }
 
   header.blog-header .wrap-background {
     position: fixed;
-    top: var(--header-height);
+    top: calc(var(--header-height) + env(safe-area-inset-top));
     inset-inline: 0;
     width: 100%;
     background: var(--panel);
     max-height: 0;
     overflow: hidden;
-    transition: max-height 0.32s cubic-bezier(0.16, 1, 0.3, 1);
-    border-bottom: 1px solid var(--line);
+    visibility: hidden;
+    transition: max-height 0.32s cubic-bezier(0.16, 1, 0.3, 1),
+      visibility 0s linear 0.32s;
+    border-bottom: 1px solid transparent;
+    box-shadow: var(--shadow-card);
   }
 
   header.blog-header .header-nav {
@@ -127,12 +147,21 @@ header.blog-header .header-nav {
       padding: 0 20px;
       font-size: 15px;
     }
+
+    & .disappear { display: inline; }
+    & i { width: 1.1rem; text-align: center; }
   }
 
-  .wrap-background.show {
-    max-height: calc(100dvh - var(--header-height));
+  /* Specificity must beat the closed rule above (0,2,1) — a bare
+     .wrap-background.show (0,2,0) left the menu 0-height forever. */
+  header.blog-header .wrap-background.show {
+    max-height: calc(100dvh - var(--header-height) - env(safe-area-inset-top));
     overflow-y: auto;
     overscroll-behavior: contain;
+    visibility: visible;
+    border-bottom-color: var(--line-strong);
+    transition: max-height 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+    padding-bottom: env(safe-area-inset-bottom);
   }
 }
 
@@ -206,6 +235,10 @@ body { top: 0 !important; }
     margin: 0 16px 12px;
     box-shadow: none;
     background: var(--panel-2);
+  }
+  header.blog-header .header-nav .language-option {
+    height: 44px;
+    min-height: 44px;
   }
 }
 
@@ -336,7 +369,7 @@ html.gsap-on .type-target.is-typed { visibility: visible; }
 
 .hero-quote {
   margin: 0 0 1.6rem;
-  padding: 0.2rem 0 0.2rem 1rem;
+  padding: 0.2rem 1rem 0.2rem 1rem;
   border-inline-start: 2px solid var(--amber);
   font-family: var(--font-body);
   font-size: 1.02rem;
@@ -369,8 +402,16 @@ html.gsap-on .type-target.is-typed { visibility: visible; }
 
 @media (max-width: 480px) {
   .hero-id { align-items: flex-start; }
-  .term-body { font-size: 14px; }
+  .term-body { font-size: 14px; padding: 1.1rem 1rem; }
+  .term-bar { gap: 8px; padding: 10px 12px; }
+  .term-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   .prompt { font-size: 13px; }
+  .ls-head { font-size: 1rem; }
+  .ls-total { white-space: nowrap; }
 }
 
 /* ---------- Post list (ls -la) ---------- */
@@ -514,6 +555,14 @@ html.gsap-on .type-target.is-typed { visibility: visible; }
 }
 
 @media (max-width: 720px) {
+  /* Short pages (tags) otherwise leave a viewport-tall void before ads. */
+  main { min-height: 0; }
+  html, body { overflow-x: clip; }
+  .tag {
+    box-sizing: border-box;
+    min-height: 34px;
+    padding: 6px 12px;
+  }
   .post-row-main {
     grid-template-columns: minmax(0, 1fr) 2rem;
     grid-template-areas:
@@ -564,7 +613,17 @@ html.gsap-on .type-target.is-typed { visibility: visible; }
   }
 }
 
-.pages-info { color: var(--text-2); font-size: 0.9rem; }
+.pages-info { color: var(--text-2); font-size: 0.9rem; white-space: nowrap; }
+
+@media (max-width: 560px) {
+  .pages { gap: 0.75rem; }
+  .router {
+    flex: 1;
+    min-width: 0;
+    max-width: 8.5rem;
+    padding: 0 10px;
+  }
+}
 
 /* ---------- Article (editor buffer) ---------- */
 
@@ -825,6 +884,18 @@ details[open] > summary .archive-year-chevron { transform: rotate(90deg); }
   overflow-wrap: anywhere;
 }
 
+@media (max-width: 560px) {
+  .archive-timeline { padding-inline-start: 0.85rem; }
+  .archive-year-head {
+    min-height: 44px;
+    margin-inline-start: 1rem;
+  }
+  .archive-year-node { inset-inline-start: -1.55rem; }
+  .archive-months { margin-inline-start: 1rem; }
+  .archive-post-link { grid-template-columns: 3.2rem minmax(0, 1fr); }
+  .site-ads-inner { padding: 1rem; }
+}
+
 /* ---------- Tags ---------- */
 
 .tag-post-list {
@@ -1000,7 +1071,10 @@ footer.blog-footer {
 .statusline-pos { color: var(--amber); }
 
 @media (max-width: 560px) {
-  .statusline-file { display: none; }
+  .statusline { gap: 0.8rem; padding-inline: 12px; }
+  .statusline-file,
+  .statusline-meta { display: none; }
+  .statusline-right { overflow: hidden; text-overflow: ellipsis; }
 }
 
 .footer-container {
@@ -1329,6 +1403,13 @@ footer.blog-footer {
   .about-arrow { opacity: 0.55; transform: none; }
   .skill-category { flex-direction: column; gap: 6px; }
   .skill-category-label { min-width: unset; }
+  .skill-pill {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+  }
+  .about-row { padding: 0.8rem 0.9rem; }
   .about-show { grid-template-columns: 1fr; padding: 10px; }
 }
 
@@ -1406,12 +1487,9 @@ footer.blog-footer {
     height: calc(var(--header-height) + env(safe-area-inset-top));
   }
 
-  header.blog-header .wrap-background {
-    top: calc(var(--header-height) + env(safe-area-inset-top));
-  }
-
-  article.blog-article { padding: 1.25rem 1.1rem; }
-  .article-body { font-size: 1rem; }
+  article.blog-article { padding: 1.25rem 1rem; }
+  .article-body { font-size: 1rem; line-height: 1.78; }
+  .article-title { font-size: 1.55rem; }
 }
 
 /* Pre-animation states; GSAP reveals them. Without JS or with

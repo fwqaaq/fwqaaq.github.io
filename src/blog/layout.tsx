@@ -88,13 +88,21 @@ function Header({ site }: { site: SiteConfig }) {
   const profile = site.profile ?? {}
 
   return <header class="blog-header">
-    <i id="switch-icon" class="fa-solid fa-bars" />
+    <button
+      id="switch-icon"
+      type="button"
+      aria-label="打开菜单"
+      aria-expanded="false"
+      aria-controls="site-nav"
+    >
+      <i class="fa-solid fa-bars" aria-hidden="true" />
+    </button>
     <a class="header-brand" href="/" aria-label="返回首页">
       <img src={profile.avatar} loading="lazy" alt={profile.name} srcset="" />
       <span class="header-prompt">{profile.name ?? 'fwqaaq'}@blog<span class="header-prompt-path">:~$</span></span>
     </a>
     <div class="wrap-background">
-      <nav class="header-nav">
+      <nav class="header-nav" id="site-nav">
         <a class="decoration-line" href="/">
           <i class="fa-solid fa-house-chimney fa-xs" /> <span class="disappear">~/首页</span>
         </a>
@@ -136,7 +144,7 @@ function Header({ site }: { site: SiteConfig }) {
         </div>
         <div id="google_translate_element" class="google-translate-element notranslate" aria-hidden="true" />
         <a class="decoration-line model" href="#" aria-label="切换深浅色主题">
-          <i class="fa-solid fa-sun fa-xs" />
+          <i class="fa-solid fa-sun fa-xs" aria-hidden="true" /> <span class="disappear">~/主题</span>
         </a>
       </nav>
     </div>
@@ -178,7 +186,7 @@ function Footer({ site }: { site: SiteConfig }) {
     <div class="statusline" aria-hidden="true">
       <span class="statusline-mode">-- INSERT --</span>
       <span class="statusline-file">~/blog/index.md</span>
-      <span class="statusline-right">utf-8 · markdown · <span class="statusline-pos">Ln 1, Col 1</span></span>
+      <span class="statusline-right"><span class="statusline-meta">utf-8 · markdown · </span><span class="statusline-pos">Ln 1, Col 1</span></span>
     </div>
     <div class="footer-container">
       <p class="text-center">

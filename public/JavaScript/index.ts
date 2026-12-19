@@ -179,6 +179,25 @@ function closeLanguageMenu() {
   languageMenu.hidden = true
 }
 
+const mobileQuery = () => globalThis.matchMedia('(max-width: 480px)')
+
+function setMobileMenu(open: boolean) {
+  const wrap = document.querySelector('.wrap-background')
+  const switchIcon = document.getElementById('switch-icon')
+  if (!wrap || !switchIcon) return
+  wrap.classList.toggle('show', open)
+  switchIcon.setAttribute('aria-expanded', String(open))
+  switchIcon.setAttribute('aria-label', open ? '关闭菜单' : '打开菜单')
+  const icon = switchIcon.querySelector('i')
+  icon?.classList.toggle('fa-xmark', open)
+  icon?.classList.toggle('fa-bars', !open)
+  if (!open) closeLanguageMenu()
+}
+
+function closeMobileMenu() {
+  setMobileMenu(false)
+}
+
 function closestElement<T extends Element = Element>(target: EventTarget | null, selector: string): T | null {
   return target instanceof Element ? target.closest<T>(selector) : null
 }
@@ -259,10 +278,12 @@ document.addEventListener('DOMContentLoaded', () => {
   const nav = header?.querySelector<HTMLElement>('nav')
   const switchIcon = document.getElementById('switch-icon')
   if (!header || !nav || !switchIcon || !nav.parentElement) return
-  const isMobile = globalThis.matchMedia('(max-width: 480px)').matches
-  if (!isMobile) switchIcon.hidden = true
+  const wrap = nav.parentElement
+  // Live query, not a one-time capture: rotation/resize across the
+  // breakpoint must keep the hamburger working (CSS shows/hides it).
+  const mq = mobileQuery()
 
-    const isRouterTag = (target: HTMLElement | null | undefined): boolean => {
+  const isRouterTag = (target: HTMLElement | null | undefined): boolean => {
     if (!target) return false
     return target.matches('a') &&
       (target.getAttribute('href') ?? '').startsWith('/./')
@@ -274,33 +295,46 @@ document.addEventListener('DOMContentLoaded', () => {
       useRoute(e)
     }
 
-    if (!isMobile) return
-    if (e.target === switchIcon) {
-      switchIcon.classList.toggle('fa-bars')
-      switchIcon.classList.toggle('fa-xmark')
-      nav.parentElement?.classList.toggle('show')
+    if (!mq.matches) return
+    if (closestElement(e.target, '#switch-icon')) {
+      header.style.transform = 'translateY(0)'
+      setMobileMenu(!wrap.classList.contains('show'))
       return
     }
-    if (closestElement(e.target, '.language-switcher')) return
-    nav.parentElement?.classList.remove('show')
-    switchIcon.classList.remove('fa-xmark')
-    switchIcon.classList.add('fa-bars')
+    if (!wrap.classList.contains('show')) return
+    // Language submenu and theme toggle stay usable inside the menu.
+    if (closestElement(e.target, '.language-switcher, .model')) return
+    // Nav links navigate (SPA or sponsor) and outside taps dismiss.
+    if (closestElement(e.target, '.header-nav a') ||
+      !closestElement(e.target, 'header.blog-header')) {
+      closeMobileMenu()
+    }
+  })
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeMobileMenu()
+  })
+
+  mq.addEventListener('change', () => {
+    closeMobileMenu()
+    header.style.transform = 'translateY(0)'
   })
 
   let lastScrollTop = 0
-  document.addEventListener('scroll', (_) => {
+  document.addEventListener('scroll', () => {
     const current = globalThis.scrollY || document.documentElement.scrollTop
-    if (current <= lastScrollTop) {
+    const delta = current - lastScrollTop
+    if (wrap.classList.contains('show')) {
+      // Never slide the header (and its open menu) away mid-use.
       header.style.transform = 'translateY(0)'
-    } else {
+    } else if (current <= 80 || delta < -4) {
+      header.style.transform = 'translateY(0)'
+    } else if (delta > 4) {
       header.style.transform = 'translateY(-100%)'
-      if (!globalThis.matchMedia('(max-width: 480px)').matches) return
-      nav.parentElement?.classList.remove('show')
-      switchIcon.classList.remove('fa-xmark')
-      switchIcon.classList.add('fa-bars')
+      closeLanguageMenu()
     }
     lastScrollTop = current <= 0 ? 0 : current
-  })
+  }, { passive: true })
 
   self.addEventListener('popstate', renderPage)
 })
@@ -353,6 +387,7 @@ function unloadGiscus() {
 const renderPage = async (e?: Event): Promise<void> => {
   // hash change, do nothing
   if (e && e.type === 'popstate' && location.hash) return
+  closeMobileMenu()
 
   const path = location.pathname
 
