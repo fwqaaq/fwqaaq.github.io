@@ -128,61 +128,213 @@ export function notFoundPage(config: BuildConfig): string {
 }
 
 // --- about ---
+//
+// Content source of truth is the fwqaaq/fwqaaq profile README, parsed at
+// build time into config.profileReadme (src/blog/profile-readme.ts).
+// site.config.json only supplies the identity header (name/avatar/tagline/
+// chips) and acts as fallback data if the README could not be loaded.
+
+const CONTACT_ICONS: Record<string, string> = {
+  github: 'fa-brands fa-github',
+  gmail: 'fa-solid fa-envelope',
+  email: 'fa-solid fa-envelope',
+  blog: 'fa-solid fa-blog',
+  telegram: 'fa-brands fa-telegram',
+  rss: 'fa-solid fa-rss',
+}
+
+const LANGUAGE_GROUPS: Array<{ label: string; items: string[] }> = [
+  {
+    label: 'Languages',
+    items: ['HTML', 'CSS', 'JavaScript', 'TypeScript', 'C', 'Rust', 'Go', 'Python'],
+  },
+  {
+    label: 'Runtime & Frameworks',
+    items: ['Node.js', 'Deno', 'WebAssembly', 'Sass', 'Vue', 'React'],
+  },
+  { label: 'Tools', items: ['Shell', 'Git', 'VS Code', 'Docker'] },
+]
+
+const LANGUAGE_ACCENT = new Set(['Rust', 'Node.js'])
+
+function groupLanguages(languages: string[]) {
+  const known = new Set(LANGUAGE_GROUPS.flatMap(({ items }) => items))
+  const groups = LANGUAGE_GROUPS.map(({ label, items }) => ({
+    label,
+    items: languages.filter((item) => items.includes(item)),
+  })).filter(({ items }) => items.length > 0)
+  const rest = languages.filter((item) => !known.has(item))
+  if (rest.length > 0) groups.push({ label: 'More', items: rest })
+  return groups
+}
+
+const displayHref = (href: string) =>
+  href.replace(/^mailto:/, '').replace(/^https?:\/\//, '').replace(/\/$/, '')
+
+const repoOwner = (href: string) =>
+  href.match(/^https?:\/\/github\.com\/([^/]+)\//)?.[1] ?? ''
 
 export function aboutPage(config: BuildConfig): string {
   const profile = config.site.profile ?? {}
-  const quote = profile.quote ?? {}
+  const readme = config.profileReadme ?? {
+    headline: '',
+    dream: '',
+    contacts: (profile.socials ?? []).map(({ label = '', href = '' }) => ({
+      label,
+      href,
+    })),
+    languages: (profile.skills ?? []).flatMap(({ items = [] }) => items),
+    repos: (profile.projects ?? []).map(({ title = '', href = '' }) => ({
+      title,
+      href,
+    })),
+    showCards: [],
+  }
+  const name = profile.name ?? config.author
 
-  return renderPage(config, {}, <main class="about-main">
+  const facts: Array<[string, unknown]> = [
+    ['user', <span class="about-fact-user">{name}<span>@blog</span></span>],
+    ...(readme.headline ? [['headline', readme.headline] as [string, unknown]] : []),
+    ...(readme.dream ? [['dream', readme.dream] as [string, unknown]] : []),
+    ...(profile.tagline ? [['tagline', profile.tagline] as [string, unknown]] : []),
+  ]
+
+  return renderPage(config, {
+    description: `${name} — ${profile.tagline ?? config.site.description}`,
+    title: `${config.author} ~ about`,
+    url: `${config.website}about/`,
+  }, <main class="about-main">
     <div class="about-container">
       <p class="article-path" aria-hidden="true">~/about.md</p>
-      <section class="about-profile">
-        <img class="about-avatar" src={profile.avatar} alt={profile.name} />
-        <div class="about-profile-info">
-          <h1 class="about-name">{profile.name}</h1>
-          <p class="about-tagline">{profile.tagline}</p>
-          <div class="about-chips">
-            {(profile.chips ?? []).map(({ icon, label }) =>
-              <span class="about-chip"><Icon icon={icon} /> {label}</span>)}
-          </div>
+      <section class="about-term" aria-label={`${name} 的介绍`}>
+        <div class="term-bar" aria-hidden="true">
+          <span class="term-dots"><i /><i /><i /></span>
+          <span class="term-title">{config.author}@blog: ~/about</span>
+          <span class="term-shell">zsh</span>
         </div>
-      </section>
+        <div class="term-body about-body">
+          <p class="term-line">
+            <span class="prompt">{config.author}@blog:~$</span>{' '}
+            cat ~/fwqaaq/README.md
+          </p>
 
-      <section class="about-quote">
-        <blockquote>
-          {quote.text}
-          <cite>— {quote.cite}</cite>
-        </blockquote>
-      </section>
-
-      <section class="about-section">
-        <h2 class="about-section-title">技术栈</h2>
-        {(profile.skills ?? []).map(({ label, items = [], accent = [] }) => {
-          const accents = new Set(accent)
-          return <div class="skill-category">
-            <span class="skill-category-label">{label}</span>
-            <div class="skill-group">
-              {items.map((item) =>
-                <span class={`skill-pill${accents.has(item) ? ' skill-pill-accent' : ''}`}>
-                  {item}
-                </span>)}
+          <div class="about-neofetch" data-reveal>
+            <img class="about-avatar" src={profile.avatar} alt={name} />
+            <div class="about-facts-wrap">
+              <h1 class="about-name">{name}</h1>
+              <dl class="about-facts">
+                {facts.map(([key, value]) =>
+                  <div class="about-fact">
+                    <dt>{key}</dt>
+                    <dd>{value}</dd>
+                  </div>)}
+              </dl>
+              <div class="about-chips">
+                {(profile.chips ?? []).map(({ icon, label }) =>
+                  <span class="about-chip"><Icon icon={icon} /> {label}</span>)}
+              </div>
             </div>
           </div>
-        })}
-      </section>
 
-      <section class="about-section">
-        <h2 class="about-section-title">项目</h2>
-        <div class="projects-grid">
-          {(profile.projects ?? []).map(({ href, icon, title, description }) =>
-            <a class="project-card" href={href} target="_blank" rel="noopener">
-              <div class="project-card-icon"><Icon icon={icon} /></div>
-              <div class="project-card-body">
-                <h3 class="project-card-title">{title}</h3>
-                <p class="project-card-desc">{description}</p>
-              </div>
-              <i class="fa-solid fa-arrow-up-right-from-square project-card-link-icon" aria-hidden="true" />
-            </a>)}
+          {readme.contacts.length > 0
+            ? <section class="about-block" data-reveal>
+                <h2 class="about-cmd">
+                  <span class="prompt-sign">$</span> ls ~/contact
+                </h2>
+                <ul class="about-rows">
+                  {readme.contacts.map(({ label, href }) =>
+                    <li>
+                      <a
+                        class="about-row about-contact-row"
+                        href={href}
+                        {...(href.startsWith('http')
+                          ? { target: '_blank', rel: 'noopener' }
+                          : {})}
+                      >
+                        <span class="about-row-icon">
+                          <Icon
+                            icon={CONTACT_ICONS[label.toLowerCase()] ??
+                              'fa-solid fa-link'}
+                          />
+                        </span>
+                        <span class="about-row-label">{label}</span>
+                        <span class="about-row-url">{displayHref(href)}</span>
+                        <span class="about-arrow" aria-hidden="true">-&gt;</span>
+                      </a>
+                    </li>)}
+                </ul>
+              </section>
+            : null}
+
+          {readme.languages.length > 0
+            ? <section class="about-block" data-reveal>
+                <h2 class="about-md-head">Languages and Tools</h2>
+                {groupLanguages(readme.languages).map(({ label, items }) =>
+                  <div class="skill-category">
+                    <span class="skill-category-label">{label}</span>
+                    <div class="skill-group">
+                      {items.map((item) =>
+                        <span
+                          class={`skill-pill${LANGUAGE_ACCENT.has(item) ? ' skill-pill-accent' : ''}`}
+                        >
+                          {item}
+                        </span>)}
+                    </div>
+                  </div>)}
+              </section>
+            : null}
+
+          {readme.repos.length > 0
+            ? <section class="about-block" data-reveal>
+                <h2 class="about-cmd">
+                  <span class="prompt-sign">$</span> ls -la ~/repo
+                  <span class="ls-total">total {readme.repos.length}</span>
+                </h2>
+                <ul class="about-rows">
+                  {readme.repos.map(({ title, href }) =>
+                    <li>
+                      <a
+                        class="about-row about-repo-row"
+                        href={href}
+                        target="_blank"
+                        rel="noopener"
+                      >
+                        <span class="about-perm" aria-hidden="true">drwxr-xr-x</span>
+                        <span class="about-owner">{repoOwner(href)}</span>
+                        <span class="about-repo-title">{title}</span>
+                        <span class="about-arrow" aria-hidden="true">-&gt;</span>
+                      </a>
+                    </li>)}
+                </ul>
+              </section>
+            : null}
+
+          {readme.showCards.length > 0
+            ? <section class="about-block" data-reveal>
+                <h2 class="about-md-head">Show</h2>
+                <div class="about-show">
+                  {readme.showCards.map(({ src, alt }, index) =>
+                    <img
+                      class={index === 0 ? 'about-show-wide' : 'about-show-card'}
+                      src={src}
+                      alt={alt}
+                      loading="lazy"
+                    />)}
+                </div>
+              </section>
+            : null}
+
+          <p class="about-sync">
+            # synced from{' '}
+            <a href="https://github.com/fwqaaq/fwqaaq" target="_blank" rel="noopener">
+              github.com/fwqaaq/fwqaaq
+            </a>{' '}
+            README at build time — edit there, this page follows.
+          </p>
+          <p class="term-line term-cursor-line" aria-hidden="true">
+            <span class="prompt">{config.author}@blog:~$</span>{' '}
+            <span class="cursor-block" />
+          </p>
         </div>
       </section>
     </div>

@@ -451,7 +451,7 @@ function initAnimations(withTyping: boolean) {
   }
 
   const revealTargets = gsap.utils.toArray<HTMLElement>(
-    'main [data-reveal], main .about-profile, main .about-quote, main .about-section',
+    'main [data-reveal]',
   )
   if (revealTargets.length > 0) {
     gsap.set(revealTargets, { opacity: 0, y: 18 })

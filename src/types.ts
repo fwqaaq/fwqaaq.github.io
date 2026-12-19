@@ -1,3 +1,7 @@
+import type { ProfileReadme } from './blog/profile-readme.ts'
+
+export type { ProfileReadme }
+
 export interface SiteProfile {
   name?: string
   avatar?: string
@@ -42,6 +46,8 @@ export interface BuildConfig {
   port?: string | number
   version: number
   site: SiteConfig
+  /** Parsed fwqaaq/fwqaaq profile README (About page source of truth). */
+  profileReadme?: ProfileReadme
 }
 
 export interface MetaData {

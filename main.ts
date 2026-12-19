@@ -6,6 +6,7 @@ import { emitWorkerContentModule, writePages } from './src/blog/emit.ts'
 import { emitAssets } from './src/build/assets.ts'
 import { startServer } from './src/util/utils.ts'
 import { loadSiteConfig, withEnvSiteConfig } from './src/util/site.ts'
+import { loadProfileReadme } from './src/blog/profile-readme.ts'
 import type { BuildConfig } from './src/types.ts'
 
 async function createConfig(): Promise<BuildConfig> {
@@ -14,7 +15,10 @@ async function createConfig(): Promise<BuildConfig> {
     await loadSiteConfig(new URL('./site.config.json', import.meta.url)),
   )
 
+  const { profile: profileReadme } = await loadProfileReadme()
+
   return {
+    profileReadme,
     dist: new URL('./dist/', import.meta.url).href,
     src: new URL('./src/', import.meta.url).href,
     website: site.website,
