@@ -146,11 +146,11 @@ const CONTACT_ICONS: Record<string, string> = {
 const LANGUAGE_GROUPS: Array<{ label: string; items: string[] }> = [
   {
     label: 'Languages',
-    items: ['HTML', 'CSS', 'JavaScript', 'TypeScript', 'C', 'Rust', 'Go', 'Python'],
+    items: ['HTML', 'CSS', 'Sass', 'JavaScript', 'TypeScript', 'C', 'Rust', 'Go', 'Python'],
   },
   {
     label: 'Runtime & Frameworks',
-    items: ['Node.js', 'Deno', 'WebAssembly', 'Sass', 'Vue', 'React'],
+    items: ['Node.js', 'Deno', 'WebAssembly', 'Vue', 'React'],
   },
   { label: 'Tools', items: ['Shell', 'Git', 'VS Code', 'Docker'] },
 ]
