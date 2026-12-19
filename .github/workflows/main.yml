@@ -5,6 +5,9 @@ on:
     branches:
       - dev
   workflow_dispatch:
+  # Fired by fwqaaq/fwqaaq when its README changes (see docs/profile-sync.md).
+  repository_dispatch:
+    types: [profile-updated]
 
 permissions:
   contents: read

@@ -1,0 +1,45 @@
+name: Notify profile repo
+
+# When the About-page code/config changes on dev, ask the profile repo
+# (fwqaaq/fwqaaq) to regenerate its summary cards. See docs/profile-sync.md.
+# The path filter is also the loop guard: deploys triggered by the profile
+# repo do not push to dev, so this cannot ping-pong.
+
+on:
+  push:
+    branches:
+      - dev
+    paths:
+      - site.config.json
+      - src/blog/pages.tsx
+      - src/blog/profile-readme.ts
+      - public/css/index.css
+
+permissions:
+  contents: read
+
+jobs:
+  notify-profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Dispatch blog-push-workflow.yml in fwqaaq/fwqaaq
+        env:
+          PROFILE_SYNC_TOKEN: ${{ secrets.PROFILE_SYNC_TOKEN }}
+        run: |
+          if [ -z "$PROFILE_SYNC_TOKEN" ]; then
+            echo "::warning::PROFILE_SYNC_TOKEN secret is not set; skipping profile dispatch. See docs/profile-sync.md."
+            exit 0
+          fi
+          status=$(curl -sS -o /tmp/dispatch-response.json -w '%{http_code}' \
+            -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer $PROFILE_SYNC_TOKEN" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            https://api.github.com/repos/fwqaaq/fwqaaq/actions/workflows/blog-push-workflow.yml/dispatches \
+            -d '{"ref":"master"}')
+          echo "GitHub API responded with HTTP $status"
+          if [ "$status" != "204" ]; then
+            cat /tmp/dispatch-response.json
+            exit 1
+          fi
